@@ -1,353 +1,129 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Merry Christmas - 温諭</title>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; overflow: hidden; }
-        body { background: #030b12; font-family: 'Georgia', serif; color: #fff; }
-        canvas { display: block; position: absolute; top: 0; left: 0; z-index: 1; }
-
-        /* 左上角：旋转音乐 */
-        .music-btn {
-            position: absolute; top: 30px; left: 30px; z-index: 10; font-size: 32px;
-            cursor: pointer; filter: drop-shadow(0 0 10px #a0e0ff);
-            animation: spin 4s linear infinite; transition: all 0.3s;
-        }
-        .music-btn.paused { opacity: 0.3; animation: none; filter: none; }
-        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-
-        /* 右上角：信封 */
-        .envelope-btn {
-            position: absolute; top: 30px; right: 30px; z-index: 10; font-size: 32px;
-            cursor: pointer; filter: drop-shadow(0 0 10px #ffd966);
-            animation: float 2s ease-in-out infinite; transition: transform 0.2s;
-        }
-        .envelope-btn:hover { transform: scale(1.1); }
-        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
-
-        /* 左侧 To 温諭 */
-        .to-name {
-            position: absolute; top: 40%; left: 8%; z-index: 5;
-            font-size: 38px; font-family: 'Brush Script MT', 'Georgia', serif;
-            color: #fff; text-shadow: 0 0 15px #60a5fa, 0 0 30px #3b82f6;
-            pointer-events: none; letter-spacing: 2px;
-        }
-
-        /* 底部文字 */
-        .message {
-            position: absolute; bottom: 8%; width: 100%; text-align: center; z-index: 5; pointer-events: none;
-        }
-        .title {
-            font-size: 55px; font-family: 'Georgia', serif; font-style: italic;
-            color: #fff; text-shadow: 0 0 20px #bae6fd, 0 0 40px #38bdf8; letter-spacing: 2px;
-        }
-
-        /* 信件弹窗 */
-        .modal-overlay {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.7); backdrop-filter: blur(5px); z-index: 20;
-            display: none; justify-content: center; align-items: center; opacity: 0; transition: opacity 0.3s;
-        }
-        .modal-overlay.active { display: flex; opacity: 1; }
-        .letter-card {
-            background: #fffdf5; width: 90%; max-width: 500px; padding: 40px;
-            border-radius: 10px; box-shadow: 0 0 50px rgba(160,224,255,0.4);
-            color: #333; position: relative; transform: translateY(20px); transition: transform 0.3s;
-            background-image: linear-gradient(#e5e5e5 1px, transparent 1px); background-size: 100% 30px;
-        }
-        .modal-overlay.active .letter-card { transform: translateY(0); }
-        .letter-card h2 {
-            font-family: 'Georgia', serif; font-size: 28px; color: #1e3a8a;
-            margin-bottom: 20px; text-align: center; border-bottom: 1px solid #cbd5e1; padding-bottom: 10px;
-        }
-        .letter-card p {
-            font-size: 18px; line-height: 30px; color: #444; white-space: pre-wrap; font-family: 'Microsoft YaHei', sans-serif;
-        }
-        .close-btn { position: absolute; top: 15px; right: 20px; font-size: 24px; cursor: pointer; color: #999; }
-        .close-btn:hover { color: #f00; }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>To 温諭 · Merry Christmas</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#06101b;color:#fff}
+body{font-family:Georgia,"Noto Serif SC",serif;overflow-x:hidden}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+main{position:relative;z-index:1;min-height:100svh;display:flex;flex-direction:column;align-items:center;text-align:center;padding:52px 20px 34px}
+.kicker{font:11px system-ui,sans-serif;letter-spacing:.42em;color:#dfc48e;text-transform:uppercase}
+.to{font-size:clamp(38px,8vw,70px);font-weight:400;letter-spacing:.08em;margin:18px 0 4px;text-shadow:0 0 28px #d7b46a66}
+.title{font-size:clamp(15px,3vw,20px);letter-spacing:.28em;color:#eadfc9;margin:0}
+.divider{width:72px;height:1px;background:linear-gradient(90deg,transparent,#d8b875,transparent);margin:22px auto}
+.intro{font:14px/1.9 system-ui,sans-serif;color:#d7d5ce;letter-spacing:.08em;margin:0 auto 18px;max-width:460px}
+.tree-wrap{height:clamp(220px,36vh,340px);width:min(92vw,440px);position:relative;margin:0 auto 4px}
+#tree{width:100%;height:100%}
+.panel{width:min(100%,470px);margin:18px auto 0;padding:20px 18px;border:1px solid #d9bd8050;border-radius:18px;background:#0b1a29b8;backdrop-filter:blur(8px)}
+.panel h2{font-size:17px;font-weight:400;letter-spacing:.18em;color:#f0dcb3;margin:0 0 14px}
+.player{display:flex;align-items:center;gap:12px;justify-content:center;flex-wrap:wrap}
+button{font:13px system-ui,sans-serif;letter-spacing:.06em;color:#f7e8c9;background:#b18b4b22;border:1px solid #d9bd8090;border-radius:999px;padding:11px 17px;cursor:pointer;min-height:42px}
+button:hover{background:#b18b4b42}
+.time{font:11px system-ui,sans-serif;color:#bcb8ad}
+input[type=range]{width:min(180px,45vw);accent-color:#d8b875}
+.note{font:12px/1.7 system-ui,sans-serif;color:#bcb8ad;margin:12px 0 0}
+.envelope{margin-top:18px;font-size:40px;display:block;line-height:1.2}
+.letter-btn{margin-top:10px}
+.foot{font:10px system-ui,sans-serif;color:#8f9aa0;letter-spacing:.14em;margin-top:24px}
+.modal{position:fixed;inset:0;z-index:5;background:#020711df;display:none;align-items:center;justify-content:center;padding:22px}
+.modal.show{display:flex}
+.letter{width:min(100%,520px);max-height:85vh;overflow:auto;text-align:left;padding:28px 25px 24px;background:linear-gradient(145deg,#f6edda,#e9d8b9);color:#55452e;border-radius:8px;box-shadow:0 20px 80px #0009;position:relative}
+.letter:before{content:"";position:absolute;inset:10px;border:1px solid #b69a6a80;pointer-events:none}
+.letter h3{text-align:center;font-weight:400;letter-spacing:.18em;font-size:21px;margin:6px 0 20px}
+.letter p{font:15px/2 system-ui,sans-serif;white-space:pre-wrap;min-height:105px;margin:0}
+.letter .sign{text-align:right;margin-top:20px;color:#866c46}
+.close{display:block;margin:22px auto 0;color:#5c482b;border-color:#9d8054;background:#ffffff55}
+@media(max-width:420px){main{padding-top:38px}.panel{padding:17px 12px}.letter{padding:24px 20px}}
+</style>
 </head>
 <body>
-    <div class="music-btn" id="musicBtn">🎵</div>
-    <div class="envelope-btn" id="envelopeBtn">💌</div>
-    <div class="to-name">To 温諭</div>
-    
-    <div class="message">
-        <div class="title">Merry Christmas</div>
+<canvas id="sky"></canvas>
+<main>
+  <div class="kicker">A little Christmas surprise</div>
+  <div class="to">To 温諭</div>
+  <p class="title">MERRY CHRISTMAS</p>
+  <div class="divider"></div>
+  <p class="intro">愿冬日的星光，替我把温柔与祝福，轻轻送到你身边。</p>
+  <div class="tree-wrap"><canvas id="tree"></canvas></div>
+
+  <section class="panel">
+    <h2>一首想与你分享的歌</h2>
+    <div class="player">
+      <button id="play">▶ 播放音乐</button>
+      <span class="time" id="elapsed">0:00</span>
+      <input id="seek" type="range" min="0" max="1000" value="0" aria-label="音乐进度">
+      <span class="time" id="duration">4:00</span>
     </div>
+    <p class="note">戴上耳机，听听这份专属的小心意。</p>
+  </section>
 
-    <div class="modal-overlay" id="letterModal">
-        <div class="letter-card">
-            <div class="close-btn" id="closeBtn">✖</div>
-            <h2>写给 温諭</h2>
-            <p id="letterContent">
-亲爱的 温諭：
-            
-这是一棵为你定制的3D星空圣诞树。
-            
-雪花在为你飘落，星光在为你闪烁。希望在这个寒冷的冬天，这棵树能带给你最温暖的快乐。
-            
-圣诞快乐！✨
-            </p>
-        </div>
-    </div>
+  <section class="panel">
+    <h2>给你的一封信</h2>
+    <span class="envelope" aria-hidden="true">💌</span>
+    <button class="letter-btn" id="openLetter">轻轻打开信封</button>
+    <p class="note">信的内容还在慢慢酝酿，等你准备好，我们再把它放进来。</p>
+  </section>
+  <div class="foot">MADE WITH LOVE · FOR 温諭</div>
+</main>
 
-    <audio id="bgMusic" src="music.mp3" loop></audio>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="letterTitle">
+  <article class="letter">
+    <h3 id="letterTitle">To 温諭</h3>
+    <p>这封信还在等待你亲手写下心里的话。
 
-    <script>
-        const canvas = document.createElement('canvas');
-        document.body.appendChild(canvas);
-        const ctx = canvas.getContext('2d', { alpha: false });
+不着急，等你想好了，我们再把每一句认真珍藏的话，放进这封信里。</p>
+    <p class="sign">Merry Christmas ♡</p>
+    <button class="close" id="closeLetter">合上信封</button>
+  </article>
+</div>
+<audio id="song" preload="metadata" src="music(1).mp3"></audio>
+<script>
+(()=>{
+ const audio=document.getElementById('song'),play=document.getElementById('play'),seek=document.getElementById('seek');
+ const elapsed=document.getElementById('elapsed'),duration=document.getElementById('duration');
+ const fmt=s=>{if(!Number.isFinite(s))return'0:00';return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')};
+ audio.addEventListener('loadedmetadata',()=>duration.textContent=fmt(audio.duration));
+ play.addEventListener('click',async()=>{if(audio.paused){try{await audio.play();play.textContent='Ⅱ 暂停音乐'}catch(e){play.textContent='无法播放，请重试'}}else{audio.pause();play.textContent='▶ 继续播放'}});
+ audio.addEventListener('play',()=>play.textContent='Ⅱ 暂停音乐');
+ audio.addEventListener('pause',()=>play.textContent='▶ 继续播放');
+ audio.addEventListener('timeupdate',()=>{elapsed.textContent=fmt(audio.currentTime);if(audio.duration)seek.value=audio.currentTime/audio.duration*1000});
+ seek.addEventListener('input',()=>{if(audio.duration)audio.currentTime=seek.value/1000*audio.duration});
+ document.getElementById('openLetter').addEventListener('click',()=>document.getElementById('modal').classList.add('show'));
+ document.getElementById('closeLetter').addEventListener('click',()=>document.getElementById('modal').classList.remove('show'));
+ document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')e.currentTarget.classList.remove('show')});
 
-        let width, height;
-        let particles = [];
-        let snows = [];
-        let time = 0;
-        let angle = 0;
-
-        // 【颜色配置】想要换颜色，改这里的RGB数值即可！
-        const colorTheme = {
-            bg: '#030b12',
-            primary: 'rgba(186, 230, 253, ', // 冰蓝
-            secondary: 'rgba(56, 189, 248, ',  // 深蓝
-            light: 'rgba(255, 255, 255, '      // 纯白
-        };
-
-        // 音乐与交互逻辑
-        const audio = document.getElementById('bgMusic');
-        const musicBtn = document.getElementById('musicBtn');
-        let isPlaying = false;
-
-        window.addEventListener('load', () => {
-            audio.volume = 0.5;
-            audio.play().then(() => { isPlaying = true; musicBtn.classList.remove('paused'); })
-            .catch(() => { isPlaying = false; musicBtn.classList.add('paused'); });
-        });
-
-        musicBtn.addEventListener('click', () => {
-            if (isPlaying) { audio.pause(); musicBtn.classList.add('paused'); isPlaying = false; }
-            else { audio.play(); musicBtn.classList.remove('paused'); isPlaying = true; }
-        });
-
-        const envelopeBtn = document.getElementById('envelopeBtn');
-        const letterModal = document.getElementById('letterModal');
-        const closeBtn = document.getElementById('closeBtn');
-        envelopeBtn.addEventListener('click', () => letterModal.classList.add('active'));
-        closeBtn.addEventListener('click', () => letterModal.classList.remove('active'));
-        letterModal.addEventListener('click', (e) => { if (e.target === letterModal) letterModal.classList.remove('active'); });
-
-        // 高清自适应
-        function resize() {
-            width = window.innerWidth;
-            height = window.innerHeight;
-            const dpr = window.devicePixelRatio || 1;
-            canvas.width = width * dpr;
-            canvas.height = height * dpr;
-            canvas.style.width = width + 'px';
-            canvas.style.height = height + 'px';
-            ctx.scale(dpr, dpr);
-            initScene();
-        }
-        window.addEventListener('resize', resize);
-
-        // 初始化 3D 粒子
-        function initScene() {
-            particles = [];
-            snows = [];
-            
-            const treeHeight = Math.min(height * 0.6, 600);
-            const baseRadius = treeHeight * 0.45;
-            const centerY = height * 0.75; // 底部位置
-
-            // 1. 构建 3D 圣诞树
-            const numParticles = 4500;
-            for (let i = 0; i < numParticles; i++) {
-                // 高度分布 (0 为底部，1 为顶部)
-                let yProgress = Math.pow(Math.random(), 1.2); 
-                // 螺旋角度
-                let spiralAngle = yProgress * Math.PI * 25 + Math.random() * 2;
-                // 半径随高度减小
-                let radius = baseRadius * (1 - yProgress) * (0.8 + Math.random() * 0.4);
-                
-                // 3D 坐标
-                let x = Math.cos(spiralAngle) * radius;
-                let z = Math.sin(spiralAngle) * radius;
-                let y = -yProgress * treeHeight;
-
-                // 类型：0 普通星点，1 螺旋灯带，2 装饰大星
-                let type = 0;
-                if (Math.random() < 0.15) type = 1;
-                if (Math.random() < 0.02) type = 2;
-
-                particles.push({
-                    x: x, y: y, z: z,
-                    type: type,
-                    baseSize: type === 2 ? Math.random() * 2.5 + 1.5 : Math.random() * 1.5 + 0.5,
-                    phase: Math.random() * Math.PI * 2,
-                    twinkleSpeed: Math.random() * 0.05 + 0.02
-                });
-            }
-
-            // 2. 背景星空
-            for (let i = 0; i < 200; i++) {
-                particles.push({
-                    x: (Math.random() - 0.5) * width * 2,
-                    y: (Math.random() - 0.8) * height,
-                    z: (Math.random() - 0.5) * 1000,
-                    type: 3,
-                    baseSize: Math.random() * 1.5,
-                    phase: Math.random() * Math.PI * 2,
-                    twinkleSpeed: Math.random() * 0.05
-                });
-            }
-
-            // 3. 雪花
-            for (let i = 0; i < 150; i++) {
-                snows.push({
-                    x: Math.random() * width,
-                    y: Math.random() * height,
-                    size: Math.random() * 2 + 0.5,
-                    speedY: Math.random() * 0.8 + 0.2,
-                    speedX: (Math.random() - 0.5) * 0.5,
-                    alpha: Math.random() * 0.6 + 0.2
-                });
-            }
-        }
-
-        // 渲染 3D 动画
-        function animate() {
-            // 深色背景 + 拖尾
-            ctx.fillStyle = 'rgba(3, 11, 18, 0.4)';
-            ctx.fillRect(0, 0, width, height);
-
-            time += 1;
-            angle += 0.005; // 整体旋转速度
-
-            const cx = width / 2;
-            const cy = height * 0.75; // 树根屏幕位置
-            const fov = 800; // 摄像机焦距
-
-            // 渲染雪花
-            snows.forEach(s => {
-                s.y += s.speedY;
-                s.x += s.speedX;
-                if (s.y > height) { s.y = -10; s.x = Math.random() * width; }
-                ctx.fillStyle = `rgba(200, 230, 255, ${s.alpha})`;
-                ctx.beginPath(); ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2); ctx.fill();
-            });
-
-            // 按 Z 轴排序，实现近大远小的遮挡关系
-            let visibleParticles = [];
-            particles.forEach(p => {
-                // 绕 Y 轴旋转
-                let cos = Math.cos(angle);
-                let sin = Math.sin(angle);
-                let rotX = p.x * cos - p.z * sin;
-                let rotZ = p.x * sin + p.z * cos;
-
-                // 透视投影
-                let scale = fov / (fov + rotZ);
-                let screenX = cx + rotX * scale;
-                let screenY = cy + p.y * scale;
-
-                // 判断是否在屏幕内
-                if (screenX > -50 && screenX < width + 50 && screenY > -50 && screenY < height + 50) {
-                    visibleParticles.push({
-                        ...p,
-                        sx: screenX,
-                        sy: screenY,
-                        scale: scale,
-                        zDepth: rotZ
-                    });
-                }
-            });
-
-            // 排序 (远处先画，近处后画)
-            visibleParticles.sort((a, b) => b.zDepth - a.zDepth);
-
-            // 绘制粒子
-            visibleParticles.forEach(p => {
-                let size = p.baseSize * p.scale;
-                if (size < 0.1) return;
-
-                let alpha = 1;
-                let color = colorTheme.light;
-
-                // 闪烁效果
-                p.phase += p.twinkleSpeed;
-                let twinkle = Math.sin(p.phase) * 0.5 + 0.5; 
-
-                if (p.type === 0) {
-                    // 普通树体星点
-                    color = Math.random() > 0.5 ? colorTheme.primary : colorTheme.secondary;
-                    alpha = (0.4 + twinkle * 0.6) * Math.min(1, p.scale);
-                } else if (p.type === 1) {
-                    // 螺旋灯带 (亮白)
-                    color = colorTheme.light;
-                    alpha = 0.8 + twinkle * 0.2;
-                    size *= 1.2;
-                } else if (p.type === 2) {
-                    // 大装饰灯 (彩色渐变)
-                    color = colorTheme.primary;
-                    alpha = 1;
-                    // 画出十字星芒
-                    ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
-                    ctx.fillRect(p.sx - size*3, p.sy, size*6, 1);
-                    ctx.fillRect(p.sx, p.sy - size*3, 1, size*6);
-                } else if (p.type === 3) {
-                    // 背景星空
-                    color = colorTheme.light;
-                    alpha = 0.2 + twinkle * 0.3;
-                }
-
-                ctx.fillStyle = color + alpha + ')';
-                ctx.beginPath();
-                ctx.arc(p.sx, p.sy, size, 0, Math.PI * 2);
-                ctx.fill();
-                
-                // 给亮光带加一点光晕
-                if (p.type === 1 || p.type === 2) {
-                    ctx.fillStyle = color + (alpha * 0.2) + ')';
-                    ctx.beginPath();
-                    ctx.arc(p.sx, p.sy, size * 2.5, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-            });
-
-            // 树顶十字星
-            drawTopStar(cx, cy - Math.min(height * 0.6, 600));
-
-            requestAnimationFrame(animate);
-        }
-
-        // 树顶高亮星
-        function drawTopStar(x, y) {
-            let pulse = Math.sin(time * 0.05) * 0.2 + 0.8;
-            ctx.save();
-            ctx.translate(x, y);
-            
-            // 光晕
-            let grad = ctx.createRadialGradient(0,0,0, 0,0,40);
-            grad.addColorStop(0, `rgba(255, 255, 255, ${pulse})`);
-            grad.addColorStop(0.3, `rgba(160, 224, 255, ${pulse * 0.6})`);
-            grad.addColorStop(1, 'rgba(160, 224, 255, 0)');
-            ctx.fillStyle = grad;
-            ctx.beginPath(); ctx.arc(0,0,40,0,Math.PI*2); ctx.fill();
-
-            // 十字星芒
-            ctx.fillStyle = `rgba(255, 255, 255, ${pulse})`;
-            ctx.beginPath();
-            ctx.moveTo(0, -45); ctx.lineTo(2, -5); ctx.lineTo(45, 0); ctx.lineTo(2, 5);
-            ctx.lineTo(0, 45); ctx.lineTo(-2, 5); ctx.lineTo(-45, 0); ctx.lineTo(-2, -5);
-            ctx.fill();
-            ctx.restore();
-        }
-
-        // 启动
-        resize();
-        requestAnimationFrame(animate);
-    </script>
-</body>
-</html>
+ // Twinkling stars and a glowing particle Christmas tree.
+ const sky=document.getElementById('sky'),sc=sky.getContext('2d'),tree=document.getElementById('tree'),tc=tree.getContext('2d');
+ let W,H,D,stars=[],pts=[],raf;
+ function resize(){
+   D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
+   sky.width=W*D;sky.height=H*D;sc.setTransform(D,0,0,D,0,0);
+   const r=tree.getBoundingClientRect();tree.width=Math.max(1,r.width*D);tree.height=Math.max(1,r.height*D);tc.setTransform(D,0,0,D,0,0);
+   stars=Array.from({length:Math.min(160,Math.floor(W*H/5000))},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.5+.3,p:Math.random()*7}));
+   pts=Array.from({length:850},()=>({t:Math.random(),a:Math.random()*Math.PI*2,r:Math.sqrt(Math.random()),s:Math.random()*1.5+.4,p:Math.random()*7,g:Math.random()>.77}));
+ }
+ function draw(t){
+   sc.clearRect(0,0,W,H);sc.fillStyle='#071321';sc.fillRect(0,0,W,H);
+   for(const s of stars){sc.fillStyle=`rgba(255,226,174,${.18+.62*(.5+.5*Math.sin(t*.001+s.p))})`;sc.beginPath();sc.arc(s.x,s.y,s.r,0,7);sc.fill()}
+   const r=tree.getBoundingClientRect(),w=r.width,h=r.height;
+   tc.clearRect(0,0,w,h);
+   const cx=w/2,top=8,base=h-8,hh=h-20,max=Math.min(w*.43,170);
+   const halo=tc.createRadialGradient(cx,h*.5,2,cx,h*.5,max*1.7);halo.addColorStop(0,'#397e7025');halo.addColorStop(1,'#397e7000');tc.fillStyle=halo;tc.fillRect(0,0,w,h);
+   for(const p of pts){
+     const y=top+p.t*hh,rad=p.r*max*(p.t*.95+.05),a=p.a+t*.00005;
+     const x=cx+Math.cos(a)*rad,yy=y+Math.sin(a)*rad*.22;
+     tc.fillStyle=p.g?`rgba(255,211,130,${.45+.5*(.5+.5*Math.sin(t*.002+p.p))})`:`rgba(92,203,166,${.3+.55*(.5+.5*Math.sin(t*.002+p.p))})`;
+     tc.beginPath();tc.arc(x,yy,p.s,0,Math.PI*2);tc.fill();
+   }
+   // warm spiral garland
+   tc.beginPath();for(let i=0;i<=280;i++){const q=i/280,a=q*Math.PI*12+t*.00008,rad=q*max*.93,x=cx+Math.cos(a)*rad,y=top+q*hh+Math.sin(a)*rad*.22;i?tc.lineTo(x,y):tc.moveTo(x,y)}
+   tc.strokeStyle='#f2c87988';tc.lineWidth=1.2;tc.shadowBlur=8;tc.shadowColor='#f5c875';tc.stroke();tc.shadowBlur=0;
+   tc.fillStyle='#fff0bd';tc.shadowBlur=18;tc.shadowColor='#ffe2a0';tc.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?5:12;tc.lineTo(cx+Math.cos(a)*rr,top-2+Math.sin(a)*rr)}tc.closePath();tc.fill();tc.shadowBlur=0;
+   raf=requestAnimationFrame(draw);
+ }
+ addEventListener('resize',resize);resize();raf=requestAnimationFrame(draw);
+})();
+</script>
+</body></html>
