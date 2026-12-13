@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>温諭的圣诞树</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            overflow: hidden;
+        }
+
+        body {
+            background-color: #030b14;
+            font-family: 'Georgia', serif;
+            color: #fff;
+        }
+
+        /* 画布满屏 */
+        canvas {
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        /* 左上角：音乐控制按钮 */
+        .music-btn {
+            position: absolute;
+            top: 30px;
+            left: 30px;
+            z-index: 10;
+            font-size: 35px;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.3s ease;
+            filter: drop-shadow(0 0 10px #a0e0ff);
+            animation: spin 3s linear infinite;
+        }
+        .music-btn.paused {
+            filter: drop-shadow(0 0 5px #555);
+            opacity: 0.5;
+            animation: none;
+        }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* 右上角：信封按钮 */
+        .envelope-btn {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            z-index: 10;
+            font-size: 35px;
+            cursor: pointer;
+            user-select: none;
+            filter: drop-shadow(0 0 10px #ffd966);
+            transition: transform 0.2s;
+            animation: float 2s ease-in-out infinite;
+        }
+        .envelope-btn:hover {
+            transform: scale(1.1);
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        /* 左侧树旁边的 To 温諭 */
+        .to-name {
+            position: absolute;
+            top: 45%;
+            left: 10%;
+            z-index: 5;
+            font-size: 30px;
+            font-family: 'Brush Script MT', cursive, 'Georgia', serif;
+            color: #fff;
+            text-shadow: 0 0 10px #a0e0ff, 0 0 20px #3b82f6;
+            pointer-events: none;
+        }
+
+        /* 底部文字 */
+        .message {
+            position: absolute;
+            bottom: 8%;
+            width: 100%;
+            text-align: center;
+            z-index: 5;
+            pointer-events: none;
+        }
+        .title {
+            font-size: 50px;
+            font-family: 'Brush Script MT', cursive, 'Georgia', serif;
+            color: #fff;
+            text-shadow: 0 0 10px #a0e0ff, 0 0 20px #3b82f6, 0 0 40px #3b82f6;
+            letter-spacing: 2px;
+            animation: textGlow 2s ease-in-out infinite alternate;
+        }
+        @keyframes textGlow {
+            0% { text-shadow: 0 0 10px #a0e0ff, 0 0 20px #3b82f6; }
+            100% { text-shadow: 0 0 20px #a0e0ff, 0 0 40px #3b82f6, 0 0 60px #ffffff; }
+        }
+
+        /* 信件弹窗遮罩 */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(5px);
+            z-index: 20;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .modal-overlay.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        /* 信件卡片 */
+        .letter-card {
+            background: #fdfbf7;
+            width: 90%;
+            max-width: 500px;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(160, 224, 255, 0.5);
+            color: #333;
+            position: relative;
+            transform: translateY(20px);
+            transition: transform 0.3s ease;
+            background-image: 
+                linear-gradient(#e5e5e5 1px, transparent 1px),
+                linear-gradient(90deg, #e5e5e5 1px, transparent 1px);
+            background-size: 20px 20px;
+            background-position: center top;
+        }
+        .modal-overlay.active .letter-card {
+            transform: translateY(0);
+        }
+
+        .letter-card h2 {
+            font-family: 'Georgia', serif;
+            color: #3b82f6;
+            margin-bottom: 20px;
+            text-align: center;
+            border-bottom: 2px dashed #cbd5e1;
+            padding-bottom: 10px;
+        }
+        .letter-card p {
+            font-size: 18px;
+            line-height: 1.8;
+            color: #444;
+            white-space: pre-wrap; /* 保留换行 */
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        }
+        
+        /* 关闭按钮 */
+        .close-btn {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 24px;
+            cursor: pointer;
+            color: #999;
+            transition: color 0.2s;
+        }
+        .close-btn:hover {
+            color: #ff4d4d;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 左上角音乐 -->
+    <div class="music-btn" id="musicBtn">🎵</div>
+
+    <!-- 右上角信封 -->
+    <div class="envelope-btn" id="envelopeBtn">💌</div>
+
+    <!-- 树旁边的 To 温諭 -->
+    <div class="to-name">To 温諭</div>
+
+    <!-- 底部文字 -->
+    <div class="message">
+        <div class="title">Merry Christmas</div>
+    </div>
+
+    <!-- 信件弹窗 -->
+    <div class="modal-overlay" id="letterModal">
+        <div class="letter-card">
+            <div class="close-btn" id="closeBtn">✖</div>
+            <h2>专属留言</h2>
+            <!-- 这里是你修改信件的地方 -->
+            <p id="letterContent">
+亲爱的朋友：
+            
+这是一封测试信件！
+            
+当你看到这封信的时候，说明我们的圣诞树测试成功了！🎄
+            
+希望你能在这个特别的日子里，感受到满满的温暖与快乐。如果你有想说的话，可以在代码里找到这段文字，把它替换成你自己的心里话哦。
+            
+圣诞快乐！✨
+            </p>
+        </div>
+    </div>
+
+    <!-- 音乐标签 -->
+    <audio id="bgMusic" src="music.mp3" loop></audio>
+
+    <script>
+        const canvas = document.createElement('canvas');
+        document.body.appendChild(canvas);
+        const ctx = canvas.getContext('2d');
+
+        let width, height;
+        let treeParticles = [];
+        let snowParticles = [];
+        let fireworks = [];
+        let stars = [];
+
+        // 颜色配置 (蓝白冰晶)
+        const primaryColor = { r: 160, g: 224, b: 255 };
+        const secondaryColor = { r: 59, g: 130, b: 246 };
+        const lightColor = { r: 255, g: 255, b: 255 };
+
+        const audio = document.getElementById('bgMusic');
+        const musicBtn = document.getElementById('musicBtn');
+        let isPlaying = false;
+
+        // 初始化音频
+        function initAudio() {
+            audio.volume = 0.5; // 音量控制，不要太大
+            audio.play().then(() => {
+                isPlaying = true;
+                musicBtn.classList.remove('paused');
+            }).catch(e => {
+                isPlaying = false;
+                musicBtn.classList.add('paused');
+            });
+        }
+        // 页面加载后尝试播放
+        window.addEventListener('load', initAudio);
+
+        // 音乐切换
+        musicBtn.addEventListener('click', () => {
+            if (isPlaying) {
+                audio.pause();
+                musicBtn.classList.add('paused');
+                isPlaying = false;
+            } else {
+                audio.play();
+                musicBtn.classList.remove('paused');
+                isPlaying = true;
+            }
+        });
+
+        // 信件弹窗控制
+        const envelopeBtn = document.getElementById('envelopeBtn');
+        const letterModal = document.getElementById('letterModal');
+        const closeBtn = document.getElementById('closeBtn');
+
+        envelopeBtn.addEventListener('click', () => {
+            letterModal.classList.add('active');
+        });
+        closeBtn.addEventListener('click', () => {
+            letterModal.classList.remove('active');
+        });
+        // 点击遮罩关闭
+        letterModal.addEventListener('click', (e) => {
+            if (e.target === letterModal) {
+                letterModal.classList.remove('active');
+            }
+        });
+
+        // 自适应
+        function resize() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+            initScene();
+        }
+        window.addEventListener('resize', resize);
+
+        function initScene() {
+            treeParticles = [];
+            snowParticles = [];
+            fireworks = [];
+            stars = [];
+
+            const centerX = width / 2;
+            const centerY = height * 0.65; // 树稍微靠下
+            const treeHeight = Math.min(height * 0.55, 550);
+            const treeBaseRadius = treeHeight * 0.45;
+
+            // 1. 树体粒子
+            const particleCount = 2500;
+            for (let i = 0; i < particleCount; i++) {
+                let yProgress = Math.random();
+                let radius = treeBaseRadius * (1 - yProgress);
+                let angle = Math.random() * Math.PI * 2 + yProgress * 15; 
+                let spread = radius * 0.15;
+                let offsetX = (Math.random() - 0.5) * spread;
+                let offsetY = (Math.random() - 0.5) * spread;
+
+                let px = centerX + Math.cos(angle) * radius + offsetX;
+                let py = centerY - yProgress * treeHeight + offsetY;
+                let brightness = 1 - (radius / treeBaseRadius) * 0.5;
+                let isWhite = Math.random() > 0.8;
+
+                treeParticles.push({
+                    x: px, y: py,
+                    twinkleSpeed: 0.02 + Math.random() * 0.05,
+                    twinklePhase: Math.random() * Math.PI * 2,
+                    size: 1 + Math.random() * 1.5,
+                    color: isWhite ? lightColor : primaryColor,
+                    alpha: brightness
+                });
+            }
+
+            // 2. 螺旋灯带
+            const spiralCount = 400;
+            for (let i = 0; i < spiralCount; i++) {
+                let yProgress = i / spiralCount;
+                let radius = treeBaseRadius * (1 - yProgress) * 1.05;
+                let angle = yProgress * Math.PI * 20;
+
+                let px = centerX + Math.cos(angle) * radius;
+                let py = centerY - yProgress * treeHeight;
+
+                treeParticles.push({
+                    x: px, y: py,
+                    twinkleSpeed: 0.05,
+                    twinklePhase: Math.random() * Math.PI * 2,
+                    size: 2 + Math.random() * 2,
+                    color: secondaryColor,
+                    alpha: 0.9
+                });
+            }
+
+            // 3. 雪花
+            for (let i = 0; i < 150; i++) {
+                snowParticles.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    size: Math.random() * 2 + 1,
+                    speedY: Math.random() * 0.5 + 0.2,
+                    speedX: (Math.random() - 0.5) * 0.2,
+                    alpha: Math.random() * 0.5 + 0.3
+                });
+            }
+
+            // 4. 星星
+            for (let i = 0; i < 100; i++) {
+                stars.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height * 0.7,
+                    size: Math.random() * 1.5,
+                    alpha: Math.random(),
+                    twinkleSpeed: 0.01 + Math.random() * 0.03
+                });
+            }
+        }
+
+        // 烟花类
+        class Firework {
+            constructor() {
+                this.x = width * 0.75 + (Math.random() - 0.5) * width * 0.2;
+                this.y = height * 0.2 + Math.random() * height * 0.2;
+                this.particles = [];
+                this.radius = 0;
+                this.maxRadius = 80 + Math.random() * 80;
+                this.exploded = false;
+                
+                const pCount = 60;
+                for (let i = 0; i < pCount; i++) {
+                    let angle = Math.random() * Math.PI * 2;
+                    let speed = Math.random() * 3 + 1;
+                    this.particles.push({
+                        x: this.x, y: this.y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        alpha: 1,
+                        color: Math.random() > 0.5 ? primaryColor : lightColor
+                    });
+                }
+            }
+            update() {
+                if (!this.exploded) {
+                    this.radius += 2;
+                    if (this.radius >= this.maxRadius) this.exploded = true;
+                } else {
+                    this.particles.forEach(p => {
+                        p.x += p.vx; p.y += p.vy;
+                        p.vy += 0.05;
+                        p.vx *= 0.98; p.vy *= 0.98;
+                        p.alpha -= 0.015;
+                    });
+                }
+            }
+            draw() {
+                if (!this.exploded) {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, 2, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                    ctx.fill();
+                } else {
+                    this.particles.forEach(p => {
+                        if (p.alpha > 0) {
+                            ctx.beginPath();
+                            ctx.arc(p.x, p.y, 1.5, 0, Math.PI * 2);
+                            ctx.fillStyle = `rgba(${p.color.r}, ${p.color.g}, ${p.color.b}, ${p.alpha})`;
+                            ctx.fill();
+                        }
+                    });
+                }
+            }
+        }
+
+        // 动画循环
+        function animate(time) {
+            ctx.fillStyle = 'rgba(3, 11, 20, 0.4)';
+            ctx.fillRect(0, 0, width, height);
+
+            // 星星
+            stars.forEach(star => {
+                star.alpha += Math.sin(time * star.twinkleSpeed) * 0.02;
+                star.alpha = Math.max(0.1, Math.min(1, star.alpha));
+                ctx.fillStyle = `rgba(255, 255, 255, ${star.alpha})`;
+                ctx.beginPath();
+                ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // 雪花
+            snowParticles.forEach(snow => {
+                snow.y += snow.speedY;
+                snow.x += snow.speedX;
+                if (snow.y > height) {
+                    snow.y = -10;
+                    snow.x = Math.random() * width;
+                }
+                ctx.fillStyle = `rgba(200, 230, 255, ${snow.alpha})`;
+                ctx.beginPath();
+                ctx.arc(snow.x, snow.y, snow.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // 圣诞树粒子
+            treeParticles.forEach(p => {
+                p.twinklePhase += p.twinkleSpeed;
+                let glow = Math.sin(p.twinklePhase) * 0.5 + 0.5;
+                let finalAlpha = p.alpha * (0.5 + glow * 0.5);
+                let finalSize = p.size * (0.8 + glow * 0.4);
+
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, finalSize, 0, Math.PI * 2);
+                let gradient = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, finalSize * 2);
+                gradient.addColorStop(0, `rgba(${p.color.r}, ${p.color.g}, ${p.color.b}, ${finalAlpha})`);
+                gradient.addColorStop(1, `rgba(${p.color.r}, ${p.color.g}, ${p.color.b}, 0)`);
+                ctx.fillStyle = gradient;
+                ctx.fill();
+            });
+
+            // 树顶十字星光
+            const topX = width / 2;
+            const topY = height * 0.65 - Math.min(height * 0.55, 550);
+            let topGlow = ctx.createRadialGradient(topX, topY, 0, topX, topY, 30);
+            topGlow.addColorStop(0, 'rgba(255, 255, 255, 0.9)');
+            topGlow.addColorStop(0.5, 'rgba(160, 224, 255, 0.5)');
+            topGlow.addColorStop(1, 'rgba(160, 224, 255, 0)');
+            ctx.fillStyle = topGlow;
+            ctx.beginPath();
+            ctx.arc(topX, topY, 30, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.save();
+            ctx.translate(topX, topY);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            ctx.beginPath();
+            ctx.moveTo(0, -25); ctx.lineTo(3, -5); ctx.lineTo(25, 0); ctx.lineTo(3, 5);
+            ctx.lineTo(0, 25); ctx.lineTo(-3, 5); ctx.lineTo(-25, 0); ctx.lineTo(-3, -5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+
+            // 烟花
+            if (Math.random() < 0.02 && fireworks.length < 3) {
+                fireworks.push(new Firework());
+            }
+            for (let i = fireworks.length - 1; i >= 0; i--) {
+                fireworks[i].update();
+                fireworks[i].draw();
+                // 移除消失的烟花
+                if (fireworks[i].exploded && fireworks[i].particles.every(p => p.alpha <= 0)) {
+                    fireworks.splice(i, 1);
+                }
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        // 启动
+        resize();
+        requestAnimationFrame(animate);
+    </script>
+</body>
+</html>
